@@ -1,0 +1,41 @@
+# Runs overtick's own tests on arm64 with the published library: overtick's CI has no arm64 machine.
+name: overtick-tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["overtick/**"]
+    paths: [.github/workflows/overtick-tests.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-22.04-arm
+    timeout-minutes: 60
+    env:
+      RUSTY_V8_MIRROR: https://github.com/Xerxes-2/rusty_v8/releases/download
+      RUSTY_V8_MIRROR_TAG: v158.1.0-overtick.2
+      CARGO_PROFILE_DEV_DEBUG: 0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: Xerxes-2/overtick
+          persist-credentials: false
+      # overtick turns it on only where upstream publishes such a library.
+      - name: Turn on pointer compression
+        run: |
+          python3 - <<'P'
+          p = "overtick-runtime-v8/Cargo.toml"
+          s = open(p).read()
+          start = s.index("# Where `rusty_v8` publishes")
+          end = s.index("[target.'cfg(unix)'.dependencies]")
+          s = s[:start] + s[end:]
+          assert s.count("v8.workspace = true\n") == 1
+          s = s.replace("v8.workspace = true\n", "v8 = { workspace = true, features = [\"v8_enable_pointer_compression\"] }\n")
+          open(p, "w").write(s)
+          P
+          git diff
+      - run: rustup toolchain install
+      - run: cargo test --no-fail-fast -p overtick-runtime-v8 -p overtick-server -p overtick
