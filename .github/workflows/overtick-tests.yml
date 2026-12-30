@@ -15,8 +15,7 @@ jobs:
     runs-on: ubuntu-22.04-arm
     timeout-minutes: 60
     env:
-      RUSTY_V8_MIRROR: https://github.com/Xerxes-2/rusty_v8/releases/download
-      RUSTY_V8_MIRROR_TAG: v158.1.0-overtick.2
+      RUSTY_V8_MIRROR: https://github.com/Xerxes-2/rusty_v8/releases/download/v{version}-overtick.2/{file}
       CARGO_PROFILE_DEV_DEBUG: 0
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -38,4 +37,11 @@ jobs:
           P
           git diff
       - run: rustup toolchain install
+      - uses: nixbuild/nix-quick-install-action@e0ea8f6061c766e5c1d927cea8be769a1c5108a9 # v36
+      # The official engine, which many of the tests compare with.
+      - run: |
+          nix build path:./oracle -o "$RUNNER_TEMP/oracle"
+          ln -s "$RUNNER_TEMP/oracle/node_modules" oracle/node_modules
+          nix build path:./oracle#default.nodejs -o "$RUNNER_TEMP/nodejs"
+          echo "$RUNNER_TEMP/nodejs/bin" >> "$GITHUB_PATH"
       - run: cargo test --no-fail-fast -p overtick-runtime-v8 -p overtick-server -p overtick
