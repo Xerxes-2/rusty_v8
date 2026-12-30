@@ -1,7 +1,7 @@
 # Builds V8 with pointer compression and publishes it for overtick.
 #
 # overtick keeps the `v8` crate from crates.io and only downloads the library
-# from this repository's release (RUSTY_V8_MIRROR and RUSTY_V8_MIRROR_TAG).
+# from this repository's release (RUSTY_V8_MIRROR).
 # Only the release library is built, because the crate's build script uses it
 # unless V8_FORCE_DEBUG is set.
 name: overtick-release

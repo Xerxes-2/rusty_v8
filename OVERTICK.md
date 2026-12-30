@@ -11,4 +11,6 @@ It starts from [flitsinc/rusty_v8](https://github.com/flitsinc/rusty_v8) `v158.1
 
 `.github/workflows/overtick-release.yml` builds `x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu` (cross-compiled, tested on an arm64 runner), both with `v8_enable_pointer_compression`. It runs the crate's tests, attests build provenance and, on a tag `v<crate version>-overtick.<n>`, publishes the files with `SHA256SUMS`. Upstream has no such library for `aarch64-unknown-linux-gnu`. It has one for macOS, which is not built here: GitHub rarely has a macOS runner free.
 
-To use it, keep the crate from crates.io and set `RUSTY_V8_MIRROR=https://github.com/Xerxes-2/rusty_v8/releases/download` and `RUSTY_V8_MIRROR_TAG=<tag>`.
+To use it, keep the crate from crates.io and set `RUSTY_V8_MIRROR='https://github.com/Xerxes-2/rusty_v8/releases/download/v{version}-overtick.2/{file}'`: with `{version}`, a build with another version of the crate fails instead of taking this library.
+
+`.github/workflows/overtick-tests.yml` runs overtick's own tests on arm64 with the published library.
