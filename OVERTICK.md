@@ -1,0 +1,14 @@
+# overtick's fork of rusty_v8
+
+Builds the `v8` crate's V8 library for [overtick](https://github.com/Xerxes-2/overtick), with pointer compression and from a newer V8 patch release than upstream has rolled.
+
+It starts from [flitsinc/rusty_v8](https://github.com/flitsinc/rusty_v8) `v158.1.0-biscuit.2`, whose fixes to `tests/` it keeps:
+
+- The Rust code is unchanged from the upstream tag `v158.1.0`. Only the `v8` submodule moves.
+- `v8` is the tag `15.8.62.113-denoland-2d544b1e82b34979b3a4` of `denoland/v8`: upstream V8 `15.8.62.113` plus Deno's four patches. flitsinc's own commit has the same tree.
+- `wasm_streaming_callback` in `tests/test_api.rs` pumps the message loop after `finish()`: since V8 15.8.62.84 stream completion runs in a foreground task.
+- `clear_all_context_slots` is in `tests/slots_snapshot.rs`, a test process of its own: beside the other slot tests it crashed on Apple Silicon.
+
+`.github/workflows/overtick-release.yml` builds `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` (tests under QEMU), `aarch64-apple-darwin` and `x86_64-apple-darwin` (tests under Rosetta 2), all with `v8_enable_pointer_compression`. It runs the crate's tests, attests build provenance and, on a tag `v<crate version>-overtick.<n>`, publishes the files with `SHA256SUMS`. Upstream has no such library for `aarch64-unknown-linux-gnu`.
+
+To use it, keep the crate from crates.io and set `RUSTY_V8_MIRROR=https://github.com/Xerxes-2/rusty_v8/releases/download` and `RUSTY_V8_MIRROR_TAG=<tag>`.

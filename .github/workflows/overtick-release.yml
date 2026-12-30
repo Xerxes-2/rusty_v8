@@ -1,15 +1,14 @@
-# Builds this fork's V8 library and publishes it for Biscuit's isolate runner.
+# Builds V8 with pointer compression and publishes it for overtick.
 #
-# The Rust crate is unchanged from the upstream tag this branch starts from, so
-# the isolate runner keeps that crate version from crates.io and only downloads
-# the library from this repository's release (RUSTY_V8_MIRROR and
-# RUSTY_V8_MIRROR_TAG). Only the release library is built, because the crate's
-# build script uses it unless V8_FORCE_DEBUG is set.
-name: biscuit-release
+# overtick keeps the `v8` crate from crates.io and only downloads the library
+# from this repository's release (RUSTY_V8_MIRROR and RUSTY_V8_MIRROR_TAG).
+# Only the release library is built, because the crate's build script uses it
+# unless V8_FORCE_DEBUG is set.
+name: overtick-release
 
 on:
   push:
-    tags: ["v*-biscuit.*"]
+    tags: ["v*-overtick.*"]
   workflow_dispatch:
 
 permissions:
@@ -102,16 +101,16 @@ jobs:
           echo "LIBCLANG_PATH=$(brew --prefix llvm@21)/lib" >> "$GITHUB_ENV"
 
       - name: Build
-        run: cargo build -v --locked --release --target ${{ matrix.target }}
+        run: cargo build -v --locked --release --target ${{ matrix.target }} --features v8_enable_pointer_compression
 
       - name: Test
-        run: cargo test --locked --release --target ${{ matrix.target }}
+        run: cargo test --locked --release --target ${{ matrix.target }} --features v8_enable_pointer_compression
 
       - name: Prepare files
         run: |
           mkdir -p dist
-          gzip -9c target/${{ matrix.target }}/release/gn_out/obj/librusty_v8.a > dist/librusty_v8_release_${{ matrix.target }}.a.gz
-          cp target/${{ matrix.target }}/release/gn_out/src_binding.rs dist/src_binding_release_${{ matrix.target }}.rs
+          gzip -9c target/${{ matrix.target }}/release/gn_out/obj/librusty_v8.a > dist/librusty_v8_ptrcomp_release_${{ matrix.target }}.a.gz
+          cp target/${{ matrix.target }}/release/gn_out/src_binding.rs dist/src_binding_ptrcomp_release_${{ matrix.target }}.rs
           ls -l dist
 
       - name: Attest build provenance
@@ -148,4 +147,4 @@ jobs:
           sha256sum * > SHA256SUMS
           cat SHA256SUMS
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" \
-            --notes "V8 library for Biscuit's isolate runner. See BISCUIT.md at this tag." ./*
+            --notes "V8 with pointer compression, for overtick. See OVERTICK.md at this tag." ./*
