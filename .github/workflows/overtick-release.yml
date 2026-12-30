@@ -51,8 +51,8 @@ jobs:
           rustup show
           rustup target add ${{ matrix.target }}
 
-      # Arm64 Linux is cross-compiled on the x86_64 runner and its tests run
-      # under QEMU, as upstream rusty_v8 does.
+      # Arm64 Linux is cross-compiled on the x86_64 runner, as upstream rusty_v8
+      # does: Chromium has no clang for arm64 Linux hosts.
       - name: Install cross compilation toolchain (aarch64 Linux)
         if: matrix.target == 'aarch64-unknown-linux-gnu'
         run: |
@@ -82,9 +82,6 @@ jobs:
       - name: Build
         run: cargo build -v --locked --release --target ${{ matrix.target }} --features v8_enable_pointer_compression
 
-      - name: Test
-        run: cargo test --locked --release --target ${{ matrix.target }} --features v8_enable_pointer_compression
-
       - name: Prepare files
         run: |
           mkdir -p dist
@@ -104,8 +101,42 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
-  publish:
+      # After the upload: a failure here should not cost another build.
+      - name: Test
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
+        timeout-minutes: 30
+        run: cargo test --locked --release --target ${{ matrix.target }} --features v8_enable_pointer_compression
+
+  # Under QEMU these tests hung with pointer compression.
+  test-arm64:
+    name: test aarch64-unknown-linux-gnu
     needs: build
+    runs-on: ubuntu-22.04-arm
+    timeout-minutes: 45
+    env:
+      RUSTFLAGS: -D warnings
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 1
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Download files
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: dist-aarch64-unknown-linux-gnu
+          path: dist
+
+      - name: Test
+        run: |
+          export RUSTY_V8_ARCHIVE="$PWD/dist/librusty_v8_ptrcomp_release_aarch64-unknown-linux-gnu.a.gz"
+          export RUSTY_V8_SRC_BINDING_PATH="$PWD/dist/src_binding_ptrcomp_release_aarch64-unknown-linux-gnu.rs"
+          cargo test --locked --release --features v8_enable_pointer_compression
+
+  publish:
+    needs: [build, test-arm64]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-22.04
     permissions:

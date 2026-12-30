@@ -9,6 +9,6 @@ It starts from [flitsinc/rusty_v8](https://github.com/flitsinc/rusty_v8) `v158.1
 - `wasm_streaming_callback` in `tests/test_api.rs` pumps the message loop after `finish()`: since V8 15.8.62.84 stream completion runs in a foreground task.
 - `clear_all_context_slots` is in `tests/slots_snapshot.rs`, a test process of its own: beside the other slot tests it crashed on Apple Silicon.
 
-`.github/workflows/overtick-release.yml` builds `x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu` (tests under QEMU), both with `v8_enable_pointer_compression`. It runs the crate's tests, attests build provenance and, on a tag `v<crate version>-overtick.<n>`, publishes the files with `SHA256SUMS`. Upstream has no such library for `aarch64-unknown-linux-gnu`. It has one for macOS, which is not built here: GitHub rarely has a macOS runner free.
+`.github/workflows/overtick-release.yml` builds `x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu` (cross-compiled, tested on an arm64 runner), both with `v8_enable_pointer_compression`. It runs the crate's tests, attests build provenance and, on a tag `v<crate version>-overtick.<n>`, publishes the files with `SHA256SUMS`. Upstream has no such library for `aarch64-unknown-linux-gnu`. It has one for macOS, which is not built here: GitHub rarely has a macOS runner free.
 
 To use it, keep the crate from crates.io and set `RUSTY_V8_MIRROR=https://github.com/Xerxes-2/rusty_v8/releases/download` and `RUSTY_V8_MIRROR_TAG=<tag>`.
