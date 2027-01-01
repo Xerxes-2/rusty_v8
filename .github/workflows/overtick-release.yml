@@ -46,6 +46,9 @@ jobs:
           grep -E 'define V8_(MAJOR_VERSION|MINOR_VERSION|BUILD_NUMBER|PATCH_LEVEL) ' v8/include/v8-version.h
           git submodule status --recursive
 
+      - name: Patch V8
+        run: git -C v8 apply --verbose "$PWD"/patches/*.patch
+
       - name: Install rust
         run: |
           rustup show

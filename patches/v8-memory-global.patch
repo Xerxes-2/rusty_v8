@@ -1,0 +1,30 @@
+diff --git a/src/compiler/heap-refs.cc b/src/compiler/heap-refs.cc
+index c1405e44..77c31848 100644
+--- a/src/compiler/heap-refs.cc
++++ b/src/compiler/heap-refs.cc
+@@ -37,7 +37,9 @@
+ #include "src/objects/js-array-buffer-inl.h"
+ #include "src/objects/literal-objects-inl.h"
+ #include "src/objects/managed-inl.h"
++#include "src/objects/property-cell-inl.h"
+ #include "src/objects/property-cell.h"
++#include "src/objects/string-inl.h"
+ #include "src/objects/struct-inl.h"
+ #include "src/objects/template-objects-inl.h"
+ 
+@@ -2790,6 +2792,15 @@ bool JSObjectRef::IsArrayOrObjectPrototype(JSHeapBroker* broker) const {
+ }
+ 
+ bool PropertyCellRef::Cache(JSHeapBroker* broker) const {
++  // overtick: many Screeps bots replace the global `Memory` on every tick, and
++  // a replaced cell deoptimizes all code compiled for it. Without the cell the
++  // compilers leave the access to its inline cache, which finds the next cell.
++  Tagged<Name> name = object()->name();
++  if (internal::IsString(name) && Cast<String>(name)->length() == 6 &&
++      Cast<String>(name)->IsEqualTo(base::StaticOneByteVector("Memory"),
++                                    broker->local_isolate_or_isolate())) {
++    return false;
++  }
+   if (data_->should_access_heap()) return true;
+   CHECK(broker->mode() == JSHeapBroker::kSerializing ||
+         broker->mode() == JSHeapBroker::kSerialized);
